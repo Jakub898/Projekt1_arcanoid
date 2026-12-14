@@ -215,6 +215,8 @@ class Stone : public sf::RectangleShape{
     }
 
     int getHP() const{ return m_punktyZycia; }
+    float get_Position_X() const {return this->getPosition().x;}
+    float get_Position_Y() const {return this->getPosition().y;}
 
     
 
@@ -228,6 +230,46 @@ class Stone : public sf::RectangleShape{
 //         sf::Color::Blue,
 
 //     };
+
+struct BlockData {
+    float x;
+    float y;
+    int hp;
+};
+
+class GameState {
+private: 
+    sf::Vector2f PaddlePosition;
+    sf::Vector2f BallPosition;
+    sf::Vector2f BallVelocity;
+    std::vector<BlockData> blocks_data;
+public:
+    void capture(const Paletka& paletka, const Pilka& pilka, const std::vector<Stone>& bloki){
+        blocks_data.clear();
+        PaddlePosition.x = paletka.getX();
+        PaddlePosition.y = paletka.getY();
+        BallPosition.x = pilka.getX();
+        BallPosition.y = pilka.getY();
+        BallVelocity.x = pilka.getVx();
+        BallVelocity.y = pilka.getVy();
+        
+        for(const Stone& blok : bloki){
+            BlockData temp_block_data ;
+            temp_block_data.x = blok.get_Position_X();
+            temp_block_data.y = blok.get_Position_Y();
+            temp_block_data.hp = blok.getHP();
+            // blocks_data.emplace_back(blok.get_Position_X(), blok.get_Position_Y(), blok.getHP()); nie zadziała bo blocks_data nie ma konstruktora 
+            blocks_data.push_back(temp_block_data); //nie potrzebny konstruktor, ale muszę stworzyć strukturę, aby przekopiować dane
+        }
+    }
+    void get_Blocks_HP(){
+        for(BlockData& blok : blocks_data){
+            std::cout << blok.hp << std::endl;
+        }
+    }
+
+};
+
 
 
 
@@ -246,6 +288,7 @@ class Stone : public sf::RectangleShape{
     Pilka m_pilka;
     sf::Clock m_deltaClock; 
     std::vector<Stone> m_bloki;
+    GameState stan_gry;
     
     public:
     Game(float SWIDTH, float SHEIGHT);
@@ -257,6 +300,8 @@ class Stone : public sf::RectangleShape{
     int policz_punkty();
     void reset_pilka_paletka();
     void reset_bloki();
+    void zapisz_gre(){stan_gry.capture(m_paletka, m_pilka, m_bloki);};
+    void wczytaj_zapisaną_gre(){stan_gry.get_Blocks_HP();};
 
 };
 
@@ -380,3 +425,6 @@ void Game::reset_bloki(){
         }
     }  
 }
+
+
+

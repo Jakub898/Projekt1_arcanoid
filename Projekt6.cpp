@@ -217,6 +217,13 @@ int main()
                             menu.opcje_ekran_po_grze++;
                         }
                     }
+                    if (keyPressed->scancode == sf::Keyboard::Scancode::P && currentState == GameState::Playing)
+                    {
+                        std::cout << "Wcisnieto P" << std::endl;
+                        game.zapisz_gre();
+                        game.wczytaj_zapisaną_gre();
+                        
+                    }
                     
 
                 }
