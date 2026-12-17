@@ -2,7 +2,8 @@
 #include <iostream>
 #include <array>
 #include <vector>
-
+#include <fstream>
+#include <cmath>
 
 class Paletka {
 private:
@@ -54,6 +55,13 @@ public:
         x = sx;
         y = sy;
         shape.setPosition({x, y});}
+    
+        void SetPaletkaPosition(float sx, float sy){
+            x = sx;
+            y = sy;
+            shape.setPosition({x, y});
+        }
+        
 };
 
 Paletka::Paletka(float sx, float sy, float sSzerokosc, float sWysokosc, float sPredkosc, float WIDTH){
@@ -79,6 +87,7 @@ class Pilka{
         float vy = 0;
         float radius;
         sf::CircleShape shape;
+        int level_difficulty;
     public:
         Pilka(float Sx, float Sy, float radius);
         
@@ -136,16 +145,30 @@ class Pilka{
 
     float getRadius() const{return radius;};
 
-    void setDifficulty(int number){
-        if(number == 0) {vx = 120; vy = 120;}
-        if(number == 1) {vx = 240; vy = 240;}
-        if(number == 2) {vx = 360; vy = 360;}
+    void setDifficulty(int S_level_difficulty){
+        level_difficulty = S_level_difficulty;
+        if(level_difficulty == 0) {vx = 120; vy = 120;}
+        if(level_difficulty == 1) {vx = 240; vy = 240;}
+        if(level_difficulty == 2) {vx = 360; vy = 360;}
     }
     void reset_pilka(float sx, float sy){
         x = sx;
         y = sy;
-        shape.setPosition({x,y});}
+        shape.setPosition({x,y});
+        setDifficulty(level_difficulty);
+        
+    }
+    void set_Pilka_Velocity(float svx, float svy ){
+            vx = svx;
+            vy = svy;
+        }
+    void set_Pilka_Position(float sx, float sy){
+        x = sx;
+        y = sy;
+    }    
+
 };
+
 
 
 
@@ -169,7 +192,7 @@ class Stone : public sf::RectangleShape{
         static const std::array<sf::Color, 4> m_colorLUT; 
     public:
         Stone(sf::Vector2f startPos, sf::Vector2f rozmiar, int L)
-        : m_punktyZycia(L), m_jestZniszczony(false) {
+        : m_punktyZycia(L), m_jestZniszczony(L<=0) {
             this->setPosition(startPos);
             this->setSize(rozmiar);
             this->setOutlineThickness(2.f);
@@ -215,6 +238,8 @@ class Stone : public sf::RectangleShape{
     }
 
     int getHP() const{ return m_punktyZycia; }
+    float get_Position_X() const {return this->getPosition().x;}
+    float get_Position_Y() const {return this->getPosition().y;}
 
     
 
@@ -230,6 +255,111 @@ class Stone : public sf::RectangleShape{
 //     };
 
 
+class GameState {
+private: 
+    struct BlockData {
+        float x;
+        float y;
+        int hp;
+    };
+
+    sf::Vector2f PaddlePosition;
+    sf::Vector2f BallPosition;
+    sf::Vector2f BallVelocity;
+    std::vector<BlockData> blocks_data;
+public:
+    void capture(const Paletka& paletka, const Pilka& pilka, const std::vector<Stone>& bloki){
+        blocks_data.clear();
+        PaddlePosition.x = paletka.getX();
+        PaddlePosition.y = paletka.getY();
+        BallPosition.x = pilka.getX();
+        BallPosition.y = pilka.getY();
+        BallVelocity.x = pilka.getVx();
+        BallVelocity.y = pilka.getVy();
+        
+        for(const Stone& blok : bloki){
+            BlockData temp_block_data ;
+            temp_block_data.x = blok.get_Position_X();
+            temp_block_data.y = blok.get_Position_Y();
+            temp_block_data.hp = blok.getHP();
+            // blocks_data.emplace_back(blok.get_Position_X(), blok.get_Position_Y(), blok.getHP()); nie zadziała bo blocks_data nie ma konstruktora 
+            blocks_data.push_back(temp_block_data); //nie potrzebny konstruktor, ale muszę stworzyć strukturę, aby przekopiować dane
+        }
+    }
+    void get_Blocks_HP(){
+        for(BlockData& blok : blocks_data){
+            std::cout << blok.x << " " << blok.y << std::endl;
+        }
+    }
+
+
+    bool saveToFile(const std::string& filename){
+        std::ofstream file(filename);
+        if (!file.is_open()){
+            std::cout << "Nie udalo sie zapisac pliku!" << std::endl;
+        }
+
+        // Zapis Paletki
+        file << "PADDLE " << PaddlePosition.x << " " << PaddlePosition.y << "\n";
+
+        // Zapis Piłki
+        file << "BALL " << BallPosition.x << " " << BallPosition.y << " " 
+            << BallVelocity.x << " " << BallVelocity.y << "\n";
+
+        // Zapis liczby bloków
+        file << "BLOCKS " << blocks_data.size() << "\n";
+
+        // Zapis bloków
+        for (const auto& block : blocks_data) {
+            file << block.x << " " << block.y << " " << block.hp << "\n";
+        }
+
+        file.close();
+        return true;
+    }
+    bool load_from_file(const std::string& filename, Pilka& pilka, Paletka& paletka, std::vector<Stone>& bloki, sf::Vector2f rozmiar_bloku){
+        std::ifstream file(filename);
+    if (!file.is_open()) return false;
+
+    std::string label; // Zmienna na napisy pomocnicze (np. "PADDLE")
+    
+    // 1. Wczytaj Paletkę
+    if (file >> label >> PaddlePosition.x >> PaddlePosition.y) {
+        
+        paletka.SetPaletkaPosition(PaddlePosition.x, PaddlePosition.y);
+
+    }
+
+    // 2. Wczytaj Piłkę
+    if (file >> label >> BallPosition.x >> BallPosition.y >> BallVelocity.x >> BallVelocity.y) {
+        pilka.set_Pilka_Position(BallPosition.x, BallPosition.y);
+        pilka.set_Pilka_Velocity(BallVelocity.x, BallVelocity.y);
+    }
+
+    // 3. Wczytaj Bloki
+    int blocksCount;
+    file >> label >> blocksCount;
+    
+    bloki.clear(); // Czyścimy stare dane
+    for (int i = 0; i < blocksCount; ++i) {
+        float x, y;
+        int hp;
+        file >> x >> y >> hp;
+        sf::Vector2f pozycja(x,y);
+        bloki.push_back({pozycja, rozmiar_bloku, hp});
+
+    }
+
+    file.close();
+    return true;
+    }
+    
+    
+
+};
+
+
+
 
     class Game{
     private:
@@ -242,11 +372,14 @@ class Stone : public sf::RectangleShape{
     const float ROZMIAR_BLOKU_Y = 25.f;
     const float ROZMIAR_BLOKU_X = (WIDTH - (ILOSC_KOLUMN - 1) * 2.f) / ILOSC_KOLUMN;  // (640 - 5 * 2) / 6 = 105
     
+    
     Paletka m_paletka;
     Pilka m_pilka;
     sf::Clock m_deltaClock; 
     std::vector<Stone> m_bloki;
-    
+    GameState stan_gry;
+    sf::Vector2f rozmiar_bloku;
+
     public:
     Game(float SWIDTH, float SHEIGHT);
     void render(sf::RenderTarget& target);
@@ -257,13 +390,19 @@ class Stone : public sf::RectangleShape{
     int policz_punkty();
     void reset_pilka_paletka();
     void reset_bloki();
+    void zapisz_gre(){stan_gry.capture(m_paletka, m_pilka, m_bloki);};
+    // void wczytaj_zapisaną_gre(){stan_gry.get_Blocks_HP();};
+    void stworz_plik(){stan_gry.saveToFile("zapis_gry.txt");};
+    void wczytaj_zapisana_gre(){stan_gry.load_from_file("zapis_gry.txt", m_pilka, m_paletka, m_bloki, rozmiar_bloku);};
+    // sf::Vector2f Get_rozmiar_bloku(){return rozmiar_bloku;};
 
 };
 
 
 
 Game::Game(float SWIDTH, float SHEIGHT) 
-: WIDTH(SWIDTH), HEIGHT(SHEIGHT), m_paletka(Paletka(320.f, 500.f, 100.f, 20.f, 500.f, WIDTH)), m_pilka(Pilka(320.f, 250.f, 8.f)){
+: WIDTH(SWIDTH), HEIGHT(SHEIGHT), m_paletka(Paletka(320.f, 500.f, 100.f, 20.f, 500.f, WIDTH)), m_pilka(Pilka(320.f, 250.f, 8.f)),
+ rozmiar_bloku(ROZMIAR_BLOKU_X, ROZMIAR_BLOKU_Y){
     reset_bloki();
 }
 
@@ -370,7 +509,7 @@ void Game::reset_pilka_paletka(){
 void Game::reset_bloki(){
     m_bloki.clear(); //usuwa bloki z poprzedniej gry
 
-    sf::Vector2f rozmiar_bloku(ROZMIAR_BLOKU_X, ROZMIAR_BLOKU_Y);
+    // sf::Vector2f rozmiar_bloku(ROZMIAR_BLOKU_X, ROZMIAR_BLOKU_Y);
     // Tworzenie bloków w wektorze 
     for(int w = 0; w < ILOSC_WIERSZY; w++){
         for(int k = 0; k < ILOSC_KOLUMN; k++){
