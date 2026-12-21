@@ -110,19 +110,22 @@ int Game::update(sf::Time dt){
 
             sf::Vector2f pos = m_bloki[w].getPosition();
 
-           
+
+           // uderzenie pilki od dolu
             if(Y - radius < pos.y + wysokosc_bloku && Y + radius > pos.y + wysokosc_bloku 
-               && X + radius > pos.x && X - radius < pos.x + szerokosc_bloku && !m_bloki[w].isDestroyed()){
+               && X + radius > pos.x && X - radius < pos.x + szerokosc_bloku && !m_bloki[w].isDestroyed() && m_pilka.getVy() < 0){
                 m_bloki[w].trafienie();
                 m_pilka.BounceY();
                 continue;
             }
+            //uderzenie pilki od góry 
             else if(Y + radius > pos.y && Y - radius < pos.y 
-                && X + radius > pos.x && X - radius < pos.x + szerokosc_bloku  && !m_bloki[w].isDestroyed()){
+                && X + radius > pos.x && X - radius < pos.x + szerokosc_bloku  && !m_bloki[w].isDestroyed() && m_pilka.getVy() > 0){
                     m_bloki[w].trafienie();
                     m_pilka.BounceY();
                     continue;
                 }
+                //uderzenie pilki od boku z prawej lub lewej gdy pilka znajduje wewnątrz(nie jest ani powyżej ani poniżej) bloku
             else if(Y + radius > pos.y && Y + radius < pos.y + wysokosc_bloku
                     && Y - radius > pos.y && Y - radius < pos.y + wysokosc_bloku
                     && ((X + radius > pos.x && X - radius < pos.x) || (X - radius < pos.x && X + radius > pos.x))  && !m_bloki[w].isDestroyed() ){

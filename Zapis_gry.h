@@ -30,7 +30,7 @@ public:
         BallPosition.y = pilka.getY();
         BallVelocity.x = pilka.getVx();
         BallVelocity.y = pilka.getVy();
-        // level = menu.get_aktualny_poziom_trudnosci();
+        
 
         
         for(const Stone& blok : bloki){
@@ -40,11 +40,6 @@ public:
             temp_block_data.hp = blok.getHP();
             // blocks_data.emplace_back(blok.get_Position_X(), blok.get_Position_Y(), blok.getHP()); nie zadziała bo blocks_data nie ma konstruktora 
             blocks_data.push_back(temp_block_data); //nie potrzebny konstruktor, ale muszę stworzyć strukturę, aby przekopiować dane
-        }
-    }
-    void get_Blocks_HP(){
-        for(BlockData& blok : blocks_data){
-            std::cout << blok.x << " " << blok.y << std::endl;
         }
     }
 
@@ -111,9 +106,6 @@ public:
 
     }
 
-    // if(file >> label){           //wczytuje poziom aby napisać na dole ekranu EASY/MEDIUM/HARD
-    //     menu.set_aktualny_poziom_trudnosci(level);
-    // }
 
     file.close();
     return true;
